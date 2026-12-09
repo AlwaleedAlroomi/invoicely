@@ -94,8 +94,10 @@ class _BusinessExpensesFormScreenState
       category: _categoryController.text.trim(),
       vendorName: _vendorController.text.trim(),
       notes: _notesController.text.trim(),
-      createdAt: DateTime.now(),
-      lastUpdated: _isEditing ? DateTime.now() : null,
+      createdAt: widget.initialExpense?.createdAt != null
+          ? widget.initialExpense!.createdAt
+          : DateTime.now().toUtc(),
+      lastUpdated: DateTime.now().toUtc(),
     );
     await controller.saveExpense(expenseData);
 
