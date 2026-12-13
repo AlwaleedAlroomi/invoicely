@@ -1,8 +1,10 @@
+import 'package:invoicely/data/database/database.dart';
+
 class SyncPayload {
   final String senderDeviceId;
   final DateTime? lastSyncedAt;
   final DateTime serverTimestamp;
-  final List expenses;
+  final List<BusinessExpense> expenses;
 
   const SyncPayload({
     required this.senderDeviceId,
@@ -30,7 +32,7 @@ class SyncPayload {
           ? DateTime.parse(json['lastSyncedAt'] as String).toUtc()
           : null,
       expenses: (json['expenses'] as List<dynamic>? ?? [])
-          .map((e) => Map<String, dynamic>.from(e as Map))
+          .map((e) => BusinessExpense.fromJson(e))
           .toList(),
     );
   }

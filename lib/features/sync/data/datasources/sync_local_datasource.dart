@@ -44,7 +44,7 @@ class SyncLocalDatasource {
             await (_database.select(_database.businessExpenses)
                   ..where(((tbl) => tbl.remoteId.equals(incoming.remoteId))))
                 .getSingleOrNull();
-
+        // Merge new row
         if (existing == null) {
           await _database
               .into(_database.businessExpenses)
@@ -59,12 +59,12 @@ class SyncLocalDatasource {
 
         final incomingUpdatedUtc = incoming.lastUpdated!.toUtc();
         final existingUpdatedUtc = existing.lastUpdated!.toUtc();
-
+        // Update old row
         if (incomingUpdatedUtc.isAfter(existingUpdatedUtc)) {
           await (_database.update(_database.businessExpenses)
                 ..where(((tbl) => tbl.remoteId.equals(incoming.remoteId))))
               .write(_toCompanion(incoming));
-          if (incoming.isActive && !existing.isActive) {
+          if (incoming.isActive != existing.isActive) {
             deleted++;
           } else {
             updated++;

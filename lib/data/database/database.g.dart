@@ -3751,8 +3751,8 @@ class BusinessExpense extends DataClass implements Insertable<BusinessExpense> {
       vendorName: serializer.fromJson<String?>(json['vendorName']),
       notes: serializer.fromJson<String?>(json['notes']),
       isActive: serializer.fromJson<bool>(json['isActive']),
-      lastUpdated: serializer.fromJson<DateTime?>(json['lastUpdated']),
-      createdAt: serializer.fromJson<DateTime?>(json['createdAt']),
+      lastUpdated: serializer.fromJson<DateTime?>(json['lastUpdated'])?.toUtc(),
+      createdAt: serializer.fromJson<DateTime?>(json['createdAt'])?.toUtc(),
     );
   }
   @override
@@ -3768,8 +3768,8 @@ class BusinessExpense extends DataClass implements Insertable<BusinessExpense> {
       'vendorName': serializer.toJson<String?>(vendorName),
       'notes': serializer.toJson<String?>(notes),
       'isActive': serializer.toJson<bool>(isActive),
-      'lastUpdated': serializer.toJson<DateTime?>(lastUpdated),
-      'createdAt': serializer.toJson<DateTime?>(createdAt),
+      'lastUpdated': serializer.toJson<DateTime?>(lastUpdated?.toUtc()),
+      'createdAt': serializer.toJson<DateTime?>(createdAt?.toUtc()),
     };
   }
 
