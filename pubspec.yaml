@@ -61,6 +61,8 @@ dependencies:
   home_widget: ^0.10.0
   home_widget_cli: ^0.4.0+1
   home_widget_generator: ^0.4.0+1
+  shelf: ^1.4.3
+  shelf_router: ^1.1.5
 
   
 

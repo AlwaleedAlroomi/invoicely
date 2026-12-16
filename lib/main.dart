@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart' hide callbackDispatcher;
@@ -10,6 +11,8 @@ import 'package:invoicely/data/database/database.dart';
 import 'package:invoicely/features/invoice/view/invoice_form_screen.dart';
 import 'package:invoicely/features/products/providers/product_providers.dart';
 import 'package:invoicely/features/settings/providers/settings_providers.dart';
+import 'package:invoicely/features/sync/data/datasources/sync_local_datasource.dart';
+import 'package:invoicely/features/sync/data/network/local_sync_server.dart';
 import 'package:invoicely/routing/main_shell.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
@@ -21,6 +24,19 @@ const String _firstRunDoneKey = 'immediate_invoice_check_done';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final sharedPrefs = await SharedPreferences.getInstance();
+
+  // for testing server feat
+  if (kDebugMode) {
+    final db = AppDatabase();
+    final datasource = SyncLocalDatasource(db);
+    final server = LocalSyncServer(
+      localDatasource: datasource,
+      deviceId: 'debug-device-01',
+    );
+
+    await server.start(address: InternetAddress.anyIPv4, port: 8080);
+    debugPrint('Sync Server listening on port: ${server.port}');
+  }
 
   if (Platform.isAndroid) {
     tz.initializeTimeZones();
