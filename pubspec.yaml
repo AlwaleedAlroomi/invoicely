@@ -63,6 +63,7 @@ dependencies:
   home_widget_generator: ^0.4.0+1
   shelf: ^1.4.3
   shelf_router: ^1.1.5
+  http: ^1.7.0
 
   
 

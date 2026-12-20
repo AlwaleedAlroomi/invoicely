@@ -3,16 +3,18 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart' hide callbackDispatcher;
+import 'package:invoicely/core/constants/deviceId.dart';
 import 'package:invoicely/core/services/background_worker.dart';
 import 'package:invoicely/core/services/notification_service.dart';
 import 'package:invoicely/core/theme/app_theme.dart';
 import 'package:invoicely/core/utils/fade_through_route.dart';
-import 'package:invoicely/data/database/database.dart';
+import 'package:invoicely/data/database/providers.dart';
 import 'package:invoicely/features/invoice/view/invoice_form_screen.dart';
 import 'package:invoicely/features/products/providers/product_providers.dart';
 import 'package:invoicely/features/settings/providers/settings_providers.dart';
 import 'package:invoicely/features/sync/data/datasources/sync_local_datasource.dart';
 import 'package:invoicely/features/sync/data/network/local_sync_server.dart';
+import 'package:invoicely/features/sync/provider/sync_provider.dart';
 import 'package:invoicely/routing/main_shell.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
@@ -24,10 +26,19 @@ const String _firstRunDoneKey = 'immediate_invoice_check_done';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final sharedPrefs = await SharedPreferences.getInstance();
+  final deviceId = await Deviceid(sharedPrefs).getOrCreate();
+
+  final container = ProviderContainer(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(sharedPrefs),
+      deviceIdProvider.overrideWith((ref) => deviceId),
+    ],
+  );
+
+  final db = container.read(appDatabaseProvider);
 
   // for testing server feat
   if (kDebugMode) {
-    final db = AppDatabase();
     final datasource = SyncLocalDatasource(db);
     final server = LocalSyncServer(
       localDatasource: datasource,
@@ -41,7 +52,6 @@ void main() async {
   if (Platform.isAndroid) {
     tz.initializeTimeZones();
     tz.setLocalLocation(tz.getLocation('Asia/Riyadh'));
-    final db = AppDatabase();
     await NotificationService.instance.init(db);
     await NotificationService.instance.scheduleDaily9AMReminder();
     await Workmanager().initialize(callbackDispatcher);
@@ -77,12 +87,7 @@ void main() async {
     }
   }
 
-  runApp(
-    ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(sharedPrefs)],
-      child: MyApp(),
-    ),
-  );
+  runApp(UncontrolledProviderScope(container: container, child: MyApp()));
 }
 
 class MyApp extends ConsumerStatefulWidget {

@@ -11,7 +11,7 @@ import 'package:invoicely/features/invoice/repository/invoice_repository.dart';
 import 'package:invoicely/features/products/providers/product_providers.dart';
 
 final invoiceServiceProvider = Provider<InvoiceService>((ref) {
-  final db = ref.watch(appDatabaseProvider);
+  final db = ref.read(appDatabaseProvider);
   return InvoiceService(db);
 });
 
