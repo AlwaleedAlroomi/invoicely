@@ -81,11 +81,11 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
   }
 
   Future<void> _pickLogo() async {
-    final result = await FilePicker.pickFiles(type: FileType.image);
+    final result = await FilePicker.pickFile(type: FileType.image);
     if (result != null) {
       // copy to app documents dir so path is permanent
       final appDir = await getApplicationDocumentsDirectory();
-      final file = File(result.files.single.path!);
+      final file = File(result.path!);
       final savedFile = await file.copy(
         '${appDir.path}/business_logo${p.extension(file.path)}',
       );

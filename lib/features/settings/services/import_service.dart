@@ -28,12 +28,15 @@ class XlsxImportService {
 
   // ── PICK FILE ─────────────────────────────────
   Future<String?> pickFile() async {
-    final result = await FilePicker.pickFiles(
+    final result = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['xlsx'],
       dialogTitle: 'Select Excel file to import',
     );
-    return result?.files.single.path;
+    if (result == null) {
+      return null;
+    }
+    return result.path;
   }
 
   // ── IMPORT CLIENTS ────────────────────────────

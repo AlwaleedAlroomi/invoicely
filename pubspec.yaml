@@ -50,12 +50,12 @@ dependencies:
   pdf: ^3.12.0
   printing: ^5.14.3
   intl: ^0.20.2
-  file_picker: ^11.0.2
+  file_picker: ^13.6.3
   arabic_reshaper: 
   csv: ^8.0.0
   excel: ^4.0.6
   flutter_local_notifications: ^21.0.0
-  workmanager: ^0.9.0+3
+  workmanager: ^0.10.9
   timezone: ^0.11.0
   flutter_slidable: ^4.0.3
   home_widget: ^0.10.0
