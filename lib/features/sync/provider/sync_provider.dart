@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:invoicely/core/constants/deviceId.dart';
 import 'package:invoicely/data/database/providers.dart';
 import 'package:invoicely/data/repositories/sync_repository_impl.dart';
 import 'package:invoicely/features/products/providers/product_providers.dart';
+import 'package:invoicely/features/sync/controller/sync_controller.dart';
 import 'package:invoicely/features/sync/data/datasources/sync_local_datasource.dart';
 import 'package:invoicely/features/sync/data/network/local_sync_client.dart';
 import 'package:invoicely/features/sync/data/network/local_sync_server.dart';
@@ -55,3 +55,9 @@ final syncRepositoryProvider = Provider<SyncRepository>((ref) {
   });
   return repo;
 });
+
+final SyncControllerProvider =
+    StateNotifierProvider<SyncController, SyncListState>((ref) {
+      final repository = ref.watch(syncRepositoryProvider);
+      return SyncController(repository);
+    });
