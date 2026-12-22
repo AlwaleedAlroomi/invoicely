@@ -77,4 +77,10 @@ class SyncRepositoryImpl implements SyncRepository {
     await _server.stop();
     _client.dispose();
   }
+
+  @override
+  Future<String?> getLocalIpAddress() async {
+    final ip = await _server.getLocalIpAddress();
+    return ip;
+  }
 }

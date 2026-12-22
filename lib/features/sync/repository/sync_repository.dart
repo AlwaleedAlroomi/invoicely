@@ -1,6 +1,7 @@
 abstract class SyncRepository {
   // Host functions
   Future<void> startServer({int port = 8080});
+  Future<String?> getLocalIpAddress();
   Future<void> stopServer();
   bool get isServerRunning;
   int? get serverPort;

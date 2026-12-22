@@ -57,6 +57,8 @@ class SyncLocalDatasource {
           continue;
         }
 
+        print(incoming);
+        print(existing);
         final incomingUpdatedUtc = incoming.lastUpdated!.toUtc();
         final existingUpdatedUtc = existing.lastUpdated!.toUtc();
         // Update old row
@@ -81,6 +83,11 @@ class SyncLocalDatasource {
   }
 
   BusinessExpensesCompanion _toCompanion(BusinessExpense item) {
+    final nowUtc = DateTime.now().toUtc();
+    final createdAtUtc = (item.createdAt ?? item.date).toUtc();
+    final lastUpdatedUtc = (item.lastUpdated ?? item.createdAt ?? item.date)
+        .toUtc();
+
     return BusinessExpensesCompanion(
       remoteId: Value(item.remoteId),
       title: Value(item.title),
@@ -89,8 +96,8 @@ class SyncLocalDatasource {
       category: Value(item.category),
       vendorName: Value(item.vendorName),
       notes: Value(item.notes),
-      createdAt: Value(item.createdAt!.toUtc()),
-      lastUpdated: Value(item.lastUpdated!.toUtc()),
+      createdAt: Value(createdAtUtc ?? nowUtc),
+      lastUpdated: Value(lastUpdatedUtc ?? nowUtc),
       isActive: Value(item.isActive),
     );
   }

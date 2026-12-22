@@ -12,6 +12,7 @@ import 'package:invoicely/features/settings/view/export_to_csv_screen.dart';
 import 'package:invoicely/features/settings/view/export_to_xlsx_screen.dart';
 import 'package:invoicely/features/settings/view/import_screen.dart';
 import 'package:invoicely/features/settings/view/invoice_policy_screen.dart';
+import 'package:invoicely/features/sync/view/sync_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -47,6 +48,21 @@ class SettingsScreen extends ConsumerWidget {
             ).push(FadeThroughRoute(page: const ImportScreen())),
           ),
           _BackupRestoreTile(),
+          ListTile(
+            leading: const Icon(Icons.sync),
+            title: Text(
+              'Local Sync',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            subtitle: const Text('Local Sync your data'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              Navigator.of(
+                context,
+              ).push(FadeThroughRoute(page: const SyncScreen()));
+            },
+          ),
+
           _ClearDataTile(),
         ],
       ),

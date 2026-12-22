@@ -38,16 +38,16 @@ void main() async {
   final db = container.read(appDatabaseProvider);
 
   // for testing server feat
-  if (kDebugMode) {
-    final datasource = SyncLocalDatasource(db);
-    final server = LocalSyncServer(
-      localDatasource: datasource,
-      deviceId: 'debug-device-01',
-    );
+  // if (kDebugMode) {
+  //   final datasource = SyncLocalDatasource(db);
+  //   final server = LocalSyncServer(
+  //     localDatasource: datasource,
+  //     deviceId: 'debug-device-01',
+  //   );
 
-    await server.start(address: InternetAddress.anyIPv4, port: 8080);
-    debugPrint('Sync Server listening on port: ${server.port}');
-  }
+  //   await server.start(address: InternetAddress.anyIPv4, port: 8080);
+  //   debugPrint('Sync Server listening on port: ${server.port}');
+  // }
 
   if (Platform.isAndroid) {
     tz.initializeTimeZones();

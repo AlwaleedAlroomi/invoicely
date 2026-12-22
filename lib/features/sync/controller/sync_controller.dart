@@ -7,6 +7,7 @@ class SyncListState {
   SyncListState({
     this.isServerRunning = false,
     this.serverPort,
+    this.serverIp,
     this.isCheckingHost = false,
     this.isHostReachable,
     this.isSyncing = false,
@@ -18,6 +19,7 @@ class SyncListState {
   // server
   final bool isServerRunning;
   final int? serverPort;
+  final String? serverIp;
   // check
   final bool isCheckingHost;
   final bool? isHostReachable;
@@ -33,6 +35,7 @@ class SyncListState {
   SyncListState copyWith({
     bool? isServerRunning,
     Object? serverPort = _unset,
+    Object? serverIp = _unset,
     bool? isCheckingHost,
     Object? isHostReachable = _unset,
     bool? isSyncing,
@@ -43,6 +46,7 @@ class SyncListState {
     return SyncListState(
       isServerRunning: isServerRunning ?? this.isServerRunning,
       serverPort: serverPort == _unset ? this.serverPort : serverPort as int?,
+      serverIp: serverIp == _unset ? this.serverIp : serverIp as String?,
       isCheckingHost: isCheckingHost ?? this.isCheckingHost,
       isHostReachable: isHostReachable == _unset
           ? this.isHostReachable
@@ -91,14 +95,19 @@ class SyncController extends StateNotifier<SyncListState> {
         state = state.copyWith(
           isServerRunning: false,
           serverPort: null,
+          serverIp: null,
           statusMessage: 'Server stopped',
         );
       } else {
         await _syncRepository.startServer(port: port);
+        final ip = await _syncRepository.getLocalIpAddress();
         state = state.copyWith(
           isServerRunning: true,
           serverPort: _syncRepository.serverPort,
-          statusMessage: 'Server started',
+          serverIp: ip,
+          statusMessage: ip != null
+              ? 'Host address: $ip:${_syncRepository.serverPort ?? port}'
+              : 'Server running on port ${_syncRepository.serverPort ?? port}',
         );
       }
     } on SyncException catch (e) {

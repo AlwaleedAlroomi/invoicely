@@ -72,7 +72,6 @@ class LocalSyncServer {
       if (rawBody.trim().isEmpty) {
         return _badRequest('Request body is empty');
       }
-
       final decodedJson = jsonDecode(rawBody);
       if (decodedJson is! Map<String, dynamic>) {
         return _badRequest('Invalid JSON object');
@@ -105,6 +104,25 @@ class LocalSyncServer {
         headers: const {'content-type': 'application/json; charset=utf-8'},
       );
     }
+  }
+
+  Future<String?> getLocalIpAddress() async {
+    try {
+      final interfaces = await NetworkInterface.list(
+        includeLinkLocal: false,
+        type: InternetAddressType.IPv4,
+      );
+      for (final interface in interfaces) {
+        for (final addr in interface.addresses) {
+          if (!addr.isLoopback && addr.type == InternetAddressType.IPv4) {
+            return addr.address; // e.g., 192.168.1.10
+          }
+        }
+      }
+    } catch (e) {
+      print(e);
+    }
+    return null;
   }
 
   Response _badRequest(String message) {

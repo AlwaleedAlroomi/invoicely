@@ -45,10 +45,12 @@ class LocalSyncClient {
     try {
       final uri = _buildUri(host, '/ping');
       final response = await _client.get(uri).timeout(pingTime);
+      print('done ping');
       return response.statusCode == HttpStatus.ok;
     } on TimeoutException {
       return false;
-    } on SocketException {
+    } on SocketException catch (e) {
+      print(e.message);
       return false;
     } catch (_) {
       return false;
