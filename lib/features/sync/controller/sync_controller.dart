@@ -3,70 +3,84 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:invoicely/features/sync/data/network/local_sync_client.dart';
 import 'package:invoicely/features/sync/repository/sync_repository.dart';
 
-class SyncListState {
-  SyncListState({
-    this.isServerRunning = false,
-    this.serverPort,
-    this.serverIp,
-    this.isCheckingHost = false,
-    this.isHostReachable,
-    this.isSyncing = false,
-    this.lastSyncedAt,
-    this.errorMessage,
-    this.statusMessage,
-  });
+enum SyncRole { host, client }
 
-  // server
-  final bool isServerRunning;
-  final int? serverPort;
-  final String? serverIp;
-  // check
-  final bool isCheckingHost;
-  final bool? isHostReachable;
-  // sync
-  final bool isSyncing;
-  final DateTime? lastSyncedAt;
-  // msg
-  final String? errorMessage;
-  final String? statusMessage;
+class SyncListState {
+  const SyncListState({
+    this.activeRole = SyncRole.host,
+    this.isServerRunning = false,
+    this.serverIp,
+    this.serverPort,
+    this.hostStatusMessage,
+    this.hostErrorMessage,
+    this.isCheckingHost = false,
+    this.isSyncing = false,
+    this.isHostReachable,
+    this.clientStatusMessage,
+    this.clientErrorMessage,
+    this.lastSyncedAt,
+  });
 
   static const _unset = Object();
 
+  final SyncRole activeRole;
+  final bool isServerRunning;
+  final String? serverIp;
+  final int? serverPort;
+  final String? hostStatusMessage;
+  final String? hostErrorMessage;
+  final bool isCheckingHost;
+  final bool isSyncing;
+  final bool? isHostReachable;
+  final String? clientStatusMessage;
+  final String? clientErrorMessage;
+  final DateTime? lastSyncedAt;
+
   SyncListState copyWith({
+    SyncRole? activeRole,
     bool? isServerRunning,
-    Object? serverPort = _unset,
     Object? serverIp = _unset,
+    Object? serverPort = _unset,
+    Object? hostStatusMessage = _unset,
+    Object? hostErrorMessage = _unset,
     bool? isCheckingHost,
-    Object? isHostReachable = _unset,
     bool? isSyncing,
+    Object? isHostReachable = _unset,
+    Object? clientStatusMessage = _unset,
+    Object? clientErrorMessage = _unset,
     Object? lastSyncedAt = _unset,
-    Object? errorMessage = _unset,
-    Object? statusMessage = _unset,
   }) {
     return SyncListState(
+      activeRole: activeRole ?? this.activeRole,
       isServerRunning: isServerRunning ?? this.isServerRunning,
-      serverPort: serverPort == _unset ? this.serverPort : serverPort as int?,
       serverIp: serverIp == _unset ? this.serverIp : serverIp as String?,
+      serverPort: serverPort == _unset ? this.serverPort : serverPort as int?,
+      hostStatusMessage: hostStatusMessage == _unset
+          ? this.hostStatusMessage
+          : hostStatusMessage as String?,
+      hostErrorMessage: hostErrorMessage == _unset
+          ? this.hostErrorMessage
+          : hostErrorMessage as String?,
       isCheckingHost: isCheckingHost ?? this.isCheckingHost,
+      isSyncing: isSyncing ?? this.isSyncing,
       isHostReachable: isHostReachable == _unset
           ? this.isHostReachable
           : isHostReachable as bool?,
-      isSyncing: isSyncing ?? this.isSyncing,
+      clientStatusMessage: clientStatusMessage == _unset
+          ? this.clientStatusMessage
+          : clientStatusMessage as String?,
+      clientErrorMessage: clientErrorMessage == _unset
+          ? this.clientErrorMessage
+          : clientErrorMessage as String?,
       lastSyncedAt: lastSyncedAt == _unset
           ? this.lastSyncedAt
           : lastSyncedAt as DateTime?,
-      errorMessage: errorMessage == _unset
-          ? this.errorMessage
-          : errorMessage as String?,
-      statusMessage: statusMessage == _unset
-          ? this.statusMessage
-          : statusMessage as String?,
     );
   }
 }
 
 class SyncController extends StateNotifier<SyncListState> {
-  SyncController(this._syncRepository) : super(SyncListState()) {
+  SyncController(this._syncRepository) : super(const SyncListState()) {
     _init();
   }
   final SyncRepository _syncRepository;
@@ -86,8 +100,37 @@ class SyncController extends StateNotifier<SyncListState> {
     }
   }
 
+  void setRole(SyncRole role) {
+    if (state.activeRole == role) return;
+    state = state.copyWith(
+      activeRole: role,
+      hostErrorMessage: role == SyncRole.client ? null : state.hostErrorMessage,
+      clientErrorMessage: role == SyncRole.host
+          ? null
+          : state.clientErrorMessage,
+    );
+  }
+
+  void clearTransientStatus() {
+    if (state.isHostReachable == null &&
+        state.hostStatusMessage == null &&
+        state.hostErrorMessage == null &&
+        state.clientStatusMessage == null &&
+        state.clientErrorMessage == null) {
+      return;
+    }
+
+    state = state.copyWith(
+      isHostReachable: null,
+      hostStatusMessage: null,
+      hostErrorMessage: null,
+      clientStatusMessage: null,
+      clientErrorMessage: null,
+    );
+  }
+
   Future<void> toggleServer({int port = 8080}) async {
-    state = state.copyWith(errorMessage: null, statusMessage: null);
+    state = state.copyWith(hostErrorMessage: null, hostStatusMessage: null);
 
     try {
       if (state.isServerRunning) {
@@ -96,7 +139,7 @@ class SyncController extends StateNotifier<SyncListState> {
           isServerRunning: false,
           serverPort: null,
           serverIp: null,
-          statusMessage: 'Server stopped',
+          hostStatusMessage: 'Server stopped',
         );
       } else {
         await _syncRepository.startServer(port: port);
@@ -105,15 +148,17 @@ class SyncController extends StateNotifier<SyncListState> {
           isServerRunning: true,
           serverPort: _syncRepository.serverPort,
           serverIp: ip,
-          statusMessage: ip != null
+          hostStatusMessage: ip != null
               ? 'Host address: $ip:${_syncRepository.serverPort ?? port}'
               : 'Server running on port ${_syncRepository.serverPort ?? port}',
         );
       }
     } on SyncException catch (e) {
-      state = state.copyWith(errorMessage: e.message);
+      state = state.copyWith(hostErrorMessage: e.message);
     } catch (e) {
-      state = state.copyWith(errorMessage: 'Failed to toggle the server: $e');
+      state = state.copyWith(
+        hostErrorMessage: 'Failed to toggle the server: $e',
+      );
     }
   }
 
@@ -123,15 +168,15 @@ class SyncController extends StateNotifier<SyncListState> {
     state = state.copyWith(
       isCheckingHost: true,
       isHostReachable: null,
-      errorMessage: null,
-      statusMessage: null,
+      clientErrorMessage: null,
+      clientStatusMessage: null,
     );
     try {
       final reachable = await _syncRepository.pingHost(trimmed);
       state = state.copyWith(
         isCheckingHost: false,
         isHostReachable: reachable,
-        statusMessage: reachable
+        clientStatusMessage: reachable
             ? 'Host is reachable'
             : 'Host is not reachable',
       );
@@ -139,13 +184,13 @@ class SyncController extends StateNotifier<SyncListState> {
       state = state.copyWith(
         isCheckingHost: false,
         isHostReachable: false,
-        errorMessage: e.message,
+        clientErrorMessage: e.message,
       );
     } catch (e) {
       state = state.copyWith(
         isCheckingHost: false,
         isHostReachable: false,
-        errorMessage: 'Failed reaching host: $e',
+        clientErrorMessage: 'Failed reaching host: $e',
       );
     }
   }
@@ -155,20 +200,20 @@ class SyncController extends StateNotifier<SyncListState> {
     if (trimmed.isEmpty) return;
     state = state.copyWith(
       isSyncing: true,
-      errorMessage: null,
-      statusMessage: null,
+      clientErrorMessage: null,
+      clientStatusMessage: null,
     );
     try {
       await _syncRepository.syncWithHost(trimmed);
       final updatedLastSyncedAt = await _syncRepository.getLastSyncedAt();
       state = state.copyWith(
         lastSyncedAt: updatedLastSyncedAt ?? DateTime.now().toUtc(),
-        statusMessage: 'Sync succeeded',
+        clientStatusMessage: 'Sync succeeded',
       );
     } on SyncException catch (e) {
-      state = state.copyWith(errorMessage: e.message);
+      state = state.copyWith(clientErrorMessage: e.message);
     } catch (e) {
-      state = state.copyWith(errorMessage: 'Sync failed: $e');
+      state = state.copyWith(clientErrorMessage: 'Sync failed: $e');
     } finally {
       state = state.copyWith(isSyncing: false);
     }

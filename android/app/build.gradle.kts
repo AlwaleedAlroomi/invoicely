@@ -48,6 +48,7 @@ android {
 dependencies {
     implementation("androidx.glance:glance-appwidget:1.2.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    implementation("com.google.mlkit:barcode-scanning:17.3.0")
 }
 
 flutter {

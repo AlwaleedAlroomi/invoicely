@@ -40,6 +40,10 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:label="invoicely">
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="barcode_scanning"
+        />
         <receiver
             android:name=".NewInvoice"
             android:exported="false">

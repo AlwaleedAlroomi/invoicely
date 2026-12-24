@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_widget/home_widget.dart' hide callbackDispatcher;
@@ -12,8 +11,6 @@ import 'package:invoicely/data/database/providers.dart';
 import 'package:invoicely/features/invoice/view/invoice_form_screen.dart';
 import 'package:invoicely/features/products/providers/product_providers.dart';
 import 'package:invoicely/features/settings/providers/settings_providers.dart';
-import 'package:invoicely/features/sync/data/datasources/sync_local_datasource.dart';
-import 'package:invoicely/features/sync/data/network/local_sync_server.dart';
 import 'package:invoicely/features/sync/provider/sync_provider.dart';
 import 'package:invoicely/routing/main_shell.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,18 +33,6 @@ void main() async {
   );
 
   final db = container.read(appDatabaseProvider);
-
-  // for testing server feat
-  // if (kDebugMode) {
-  //   final datasource = SyncLocalDatasource(db);
-  //   final server = LocalSyncServer(
-  //     localDatasource: datasource,
-  //     deviceId: 'debug-device-01',
-  //   );
-
-  //   await server.start(address: InternetAddress.anyIPv4, port: 8080);
-  //   debugPrint('Sync Server listening on port: ${server.port}');
-  // }
 
   if (Platform.isAndroid) {
     tz.initializeTimeZones();

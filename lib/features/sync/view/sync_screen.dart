@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:invoicely/core/utils/fade_through_route.dart';
+import 'package:invoicely/core/widgets/product_scanner_screen.dart';
 import 'package:invoicely/features/sync/controller/sync_controller.dart';
 import 'package:invoicely/features/sync/provider/sync_provider.dart';
-
-enum SyncRole { host, client }
+import 'package:qr_flutter/qr_flutter.dart';
 
 class SyncScreen extends ConsumerStatefulWidget {
   const SyncScreen({super.key});
@@ -14,6 +15,15 @@ class SyncScreen extends ConsumerStatefulWidget {
 class _SyncScreenState extends ConsumerState<SyncScreen> {
   final TextEditingController _hostController = TextEditingController();
   SyncRole _selectedRole = SyncRole.host;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(SyncControllerProvider.notifier).clearTransientStatus();
+    });
+  }
 
   @override
   void dispose() {
@@ -33,15 +43,23 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(SyncControllerProvider);
     final controller = ref.read(SyncControllerProvider.notifier);
+
+    final activeErrorMessage = _selectedRole == SyncRole.host
+        ? state.hostErrorMessage
+        : state.clientErrorMessage;
+    final activeStatusMessage = _selectedRole == SyncRole.host
+        ? state.hostStatusMessage
+        : state.clientStatusMessage;
+
     return Scaffold(
-      appBar: AppBar(title: Text("Local Sync")),
+      appBar: AppBar(title: const Text('Local Sync')),
       body: SingleChildScrollView(
-        padding: EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SegmentedButton<SyncRole>(
-              segments: [
+              segments: const [
                 ButtonSegment<SyncRole>(
                   value: SyncRole.host,
                   label: Text('Host'),
@@ -55,12 +73,13 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
               ],
               selected: {_selectedRole},
               onSelectionChanged: (newSelection) {
+                final nextRole = newSelection.first;
                 setState(() {
-                  _selectedRole = newSelection.first;
+                  _selectedRole = nextRole;
                 });
+                controller.setRole(nextRole);
               },
             ),
-
             const SizedBox(height: 20),
             if (_selectedRole == SyncRole.host)
               _HostView(
@@ -77,8 +96,8 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
             const SizedBox(height: 24),
             _StatusBar(
               lastSyncedText: _formatLastSynced(state.lastSyncedAt),
-              errorMessage: state.errorMessage,
-              statusMessage: state.statusMessage,
+              errorMessage: activeErrorMessage,
+              statusMessage: activeStatusMessage,
             ),
           ],
         ),
@@ -93,10 +112,60 @@ class _HostView extends StatelessWidget {
   final SyncListState state;
   final VoidCallback onToggleServer;
 
+  String? _buildHostAddress() {
+    final ip = state.serverIp?.trim();
+    final port = state.serverPort;
+    if (ip == null || ip.isEmpty || port == null) return null;
+    return '$ip:$port';
+  }
+
+  void _showHostQrDialog(BuildContext context, String hostAddress) {
+    final qrPayload = 'invoicely-sync://$hostAddress';
+
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Host QR Code'),
+        content: SizedBox(
+          width: 240,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              QrImageView(
+                data: qrPayload,
+                version: QrVersions.auto,
+                size: 200,
+                backgroundColor: Colors.white,
+                eyeStyle: const QrEyeStyle(
+                  eyeShape: QrEyeShape.square,
+                  color: Colors.black,
+                ),
+                dataModuleStyle: const QrDataModuleStyle(
+                  dataModuleShape: QrDataModuleShape.square,
+                  color: Colors.black,
+                ),
+              ),
+              const SizedBox(height: 12),
+              SelectableText(hostAddress),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isRunning = state.isServerRunning;
     final port = state.serverPort;
+    final hostAddress = _buildHostAddress();
+    final canShowQr = isRunning && hostAddress != null;
 
     return Card(
       child: Padding(
@@ -127,6 +196,14 @@ class _HostView extends StatelessWidget {
               icon: Icon(isRunning ? Icons.stop : Icons.play_arrow),
               label: Text(isRunning ? 'Stop Server' : 'Start Server'),
             ),
+            if (canShowQr) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => _showHostQrDialog(context, hostAddress),
+                icon: const Icon(Icons.qr_code_2),
+                label: const Text('Show QR'),
+              ),
+            ],
           ],
         ),
       ),
@@ -157,11 +234,49 @@ class _ClientView extends StatelessWidget {
           children: [
             TextField(
               controller: hostController,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Host Address',
                 hintText: '192.168.1.10:8080',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.lan_outlined),
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.lan_outlined),
+                suffixIcon: IconButton(
+                  onPressed: state.isSyncing
+                      ? null
+                      : () async {
+                          final scannedHost = await Navigator.of(context)
+                              .push<String>(
+                                FadeThroughRoute(
+                                  page: const ProductScannerScreen(
+                                    serviceName: 'Host Address',
+                                    title: 'Scan Host QR',
+                                  ),
+                                ),
+                              );
+                          if (scannedHost == null ||
+                              scannedHost.isEmpty ||
+                              !context.mounted) {
+                            return;
+                          }
+
+                          final normalizedHost = scannedHost
+                              .trim()
+                              .replaceFirst('invoicely-sync://', '');
+
+                          hostController.text = normalizedHost;
+
+                          WidgetsBinding.instance.addPostFrameCallback((
+                            _,
+                          ) async {
+                            await Future<void>.delayed(
+                              const Duration(milliseconds: 500),
+                            );
+                            if (!context.mounted) return;
+                            onPingHost();
+                          });
+                        },
+                  icon: const Icon(Icons.qr_code_scanner),
+                  tooltip: 'Scan QR Code',
+                ),
               ),
               keyboardType: TextInputType.url,
               textInputAction: TextInputAction.done,

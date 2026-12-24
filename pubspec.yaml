@@ -44,7 +44,7 @@ dependencies:
   image_picker: ^1.2.1
   shared_preferences: ^2.5.4
   qr_flutter: ^4.1.0
-  mobile_scanner: ^7.1.4
+  mobile_scanner: ^7.5.1
   gal: ^2.3.2
   url_launcher: ^6.3.2
   pdf: ^3.12.0
