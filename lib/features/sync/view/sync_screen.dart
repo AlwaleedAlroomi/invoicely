@@ -247,7 +247,7 @@ class _ClientView extends StatelessWidget {
                               .push<String>(
                                 FadeThroughRoute(
                                   page: const ProductScannerScreen(
-                                    serviceName: 'Host Address',
+                                    serviceName: 'Scan Host Address QR',
                                     title: 'Scan Host QR',
                                   ),
                                 ),

@@ -256,7 +256,7 @@ class _ProductScannerScreenState extends ConsumerState<ProductScannerScreen>
               icon: const Icon(Icons.keyboard),
               label: const Text("Enter SKU Manually"),
             ),
-          if (!widget.isMultiScan)
+          if (!widget.isMultiScan && widget.serviceName == 'SKU')
             Column(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [

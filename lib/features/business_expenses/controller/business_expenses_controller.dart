@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:invoicely/core/enum/sort_type.dart';
 import 'package:invoicely/core/errors/failure.dart';
@@ -152,7 +154,9 @@ class BusinessExpensesController
 
     switch (result) {
       case Success<BusinessExpense> _:
-        await updateExpenseWidgetFromDatabase();
+        if (Platform.isAndroid) {
+          await updateExpenseWidgetFromDatabase();
+        }
         fetchExpenses();
         break;
       case Error<BusinessExpense> e:
