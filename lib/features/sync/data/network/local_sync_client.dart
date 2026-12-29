@@ -57,6 +57,29 @@ class LocalSyncClient {
     }
   }
 
+  Future<String> fetchPeerId(String host) async {
+    try {
+      final uri = _buildUri(host, '/ping');
+      final response = await _client.get(uri).timeout(pingTime);
+      if (response.statusCode != HttpStatus.ok) {
+        throw SyncException('Ping failed', statusCode: response.statusCode);
+      }
+
+      final body = jsonDecode(response.body);
+      final id = body is Map<String, dynamic> ? body['deviceId'] : null;
+      if (id is! String || id.isEmpty) {
+        throw SyncException('Host did not send a device id');
+      }
+      return id;
+    } on TimeoutException {
+      throw SyncException('Connection to host timed out');
+    } on SocketException {
+      throw SyncException('Could not reach the host');
+    } on FormatException {
+      throw SyncException('Invalid ping response');
+    }
+  }
+
   Future<SyncPayload> sync(String host, SyncPayload syncPayload) async {
     try {
       final uri = _buildUri(host, '/sync');

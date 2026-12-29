@@ -21,7 +21,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ref.read(SyncControllerProvider.notifier).clearTransientStatus();
+      ref.read(syncControllerProvider.notifier).clearTransientStatus();
     });
   }
 
@@ -41,8 +41,8 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(SyncControllerProvider);
-    final controller = ref.read(SyncControllerProvider.notifier);
+    final state = ref.watch(syncControllerProvider);
+    final controller = ref.read(syncControllerProvider.notifier);
 
     final activeErrorMessage = _selectedRole == SyncRole.host
         ? state.hostErrorMessage

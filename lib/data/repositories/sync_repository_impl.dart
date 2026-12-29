@@ -1,4 +1,5 @@
 import 'package:invoicely/features/sync/data/datasources/sync_local_datasource.dart';
+import 'package:invoicely/features/sync/data/datasources/sync_metadata_storage.dart';
 import 'package:invoicely/features/sync/data/network/local_sync_client.dart';
 import 'package:invoicely/features/sync/data/network/local_sync_server.dart';
 import 'package:invoicely/features/sync/domain/models/sync_payload.dart';
@@ -10,12 +11,14 @@ class SyncRepositoryImpl implements SyncRepository {
     required LocalSyncClient client,
     required LocalSyncServer server,
     required String deviceId,
+    required SyncMetadataStorage metadata,
     required Future<DateTime?> Function() readLastSyncedAt,
     required Future<void> Function(DateTime timestamp) writeLastSyncedAt,
   }) : _datasource = datasource,
        _client = client,
        _server = server,
        _deviceId = deviceId,
+       _metadata = metadata,
        _readLastSyncedAt = readLastSyncedAt,
        _writeLastSyncedAt = writeLastSyncedAt;
 
@@ -23,6 +26,7 @@ class SyncRepositoryImpl implements SyncRepository {
   final LocalSyncClient _client;
   final LocalSyncServer _server;
   final String _deviceId;
+  final SyncMetadataStorage _metadata;
   final Future<DateTime?> Function() _readLastSyncedAt;
   final Future<void> Function(DateTime timestamp) _writeLastSyncedAt;
 
@@ -49,7 +53,8 @@ class SyncRepositoryImpl implements SyncRepository {
 
   @override
   Future<void> syncWithHost(String host) async {
-    final lastSyncedAt = (await _readLastSyncedAt())?.toUtc();
+    final peerId = await _client.fetchPeerId(host);
+    final lastSyncedAt = _metadata.getLastSyncedAt(peerId);
     final localExpenses = await _datasource.getModifiedExpenses(lastSyncedAt);
 
     final outgoingPayload = SyncPayload(
@@ -59,10 +64,14 @@ class SyncRepositoryImpl implements SyncRepository {
       expenses: localExpenses,
     );
 
-    final incomingPaylad = await _client.sync(host, outgoingPayload);
-    await _datasource.mergeExpenses(incomingPaylad.expenses);
+    final incomingPayload = await _client.sync(host, outgoingPayload);
+    if (incomingPayload.senderDeviceId != peerId) {
+      throw SyncException('Host changed during sync, try again');
+    }
+    await _datasource.mergeExpenses(incomingPayload.expenses);
 
-    final nextSyncTime = incomingPaylad.serverTimestamp.toUtc();
+    final nextSyncTime = incomingPayload.serverTimestamp.toUtc();
+    await _metadata.setLastSyncedAt(peerId, nextSyncTime);
     await _writeLastSyncedAt(nextSyncTime);
   }
 
